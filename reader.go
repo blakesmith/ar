@@ -1,4 +1,4 @@
-/* 
+/*
 Copyright (c) 2013 Blake Smith <blakesmith0@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -23,15 +23,13 @@ package ar
 
 import (
 	"io"
-	"io/ioutil"
-	"os"
 	"strconv"
 	"time"
 )
 
 // Provides read access to an ar archive.
 // Call next to skip files
-// 
+//
 // Example:
 //	reader := NewReader(f)
 //	var buf bytes.Buffer
@@ -47,29 +45,29 @@ import (
 //	}
 
 type Reader struct {
-	r io.Reader
-	nb int64
+	r   io.Reader
+	nb  int64
 	pad int64
 }
 
 // Copies read data to r. Strips the global ar header.
 func NewReader(r io.Reader) *Reader {
-	io.CopyN(ioutil.Discard, r, 8) // Discard global header
+	_, _ = io.CopyN(io.Discard, r, 8) // Discard global header (unchecked, as before)
 
 	return &Reader{r: r}
 }
 
 func (rd *Reader) string(b []byte) string {
-	i := len(b)-1
+	i := len(b) - 1
 	for i > 0 && b[i] == 32 {
 		i--
 	}
 
-	return string(b[0:i+1])
+	return string(b[0 : i+1])
 }
 
 func (rd *Reader) numeric(b []byte) int64 {
-	i := len(b)-1
+	i := len(b) - 1
 	for i > 0 && b[i] == 32 {
 		i--
 	}
@@ -80,7 +78,7 @@ func (rd *Reader) numeric(b []byte) int64 {
 }
 
 func (rd *Reader) octal(b []byte) int64 {
-	i := len(b)-1
+	i := len(b) - 1
 	for i > 0 && b[i] == 32 {
 		i--
 	}
@@ -94,11 +92,11 @@ func (rd *Reader) skipUnread() error {
 	skip := rd.nb + rd.pad
 	rd.nb, rd.pad = 0, 0
 	if seeker, ok := rd.r.(io.Seeker); ok {
-		_, err := seeker.Seek(skip, os.SEEK_CUR)
+		_, err := seeker.Seek(skip, io.SeekCurrent)
 		return err
 	}
 
-	_, err := io.CopyN(ioutil.Discard, rd.r, skip)
+	_, err := io.CopyN(io.Discard, rd.r, skip)
 	return err
 }
 
@@ -118,7 +116,7 @@ func (rd *Reader) readHeader() (*Header, error) {
 	header.Mode = rd.octal(s.next(8))
 	header.Size = rd.numeric(s.next(10))
 
-	rd.nb = int64(header.Size)
+	rd.nb = header.Size
 	if header.Size%2 == 1 {
 		rd.pad = 1
 	} else {
@@ -129,14 +127,14 @@ func (rd *Reader) readHeader() (*Header, error) {
 }
 
 // Call Next() to skip to the next file in the archive file.
-// Returns a Header which contains the metadata about the 
+// Returns a Header which contains the metadata about the
 // file in the archive.
 func (rd *Reader) Next() (*Header, error) {
 	err := rd.skipUnread()
 	if err != nil {
 		return nil, err
 	}
-	
+
 	return rd.readHeader()
 }
 

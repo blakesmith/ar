@@ -1,4 +1,4 @@
-/* 
+/*
 Copyright (c) 2013 Blake Smith <blakesmith0@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -28,7 +28,7 @@ import (
 )
 
 var (
-	ErrWriteTooLong    = errors.New("ar: write too long")
+	ErrWriteTooLong = errors.New("ar: write too long")
 )
 
 // Writer provides sequential writing of an ar archive.
@@ -40,12 +40,14 @@ var (
 // archive.WriteGlobalHeader()
 // header := new(ar.Header)
 // header.Size = 15 // bytes
-// if err := archive.WriteHeader(header); err != nil {
-// 	return err
-// }
+//
+//	if err := archive.WriteHeader(header); err != nil {
+//		return err
+//	}
+//
 // io.Copy(archive, data)
 type Writer struct {
-	w io.Writer
+	w  io.Writer
 	nb int64 // number of unwritten bytes for the current file entry
 }
 
@@ -55,7 +57,7 @@ func NewWriter(w io.Writer) *Writer { return &Writer{w: w} }
 func (aw *Writer) numeric(b []byte, x int64) {
 	s := strconv.FormatInt(x, 10)
 	for len(s) < len(b) {
-		s = s + " "
+		s += " "
 	}
 	copy(b, []byte(s))
 }
@@ -63,7 +65,7 @@ func (aw *Writer) numeric(b []byte, x int64) {
 func (aw *Writer) octal(b []byte, x int64) {
 	s := "100" + strconv.FormatInt(x, 8)
 	for len(s) < len(b) {
-		s = s + " "
+		s += " "
 	}
 	copy(b, []byte(s))
 }
@@ -71,7 +73,7 @@ func (aw *Writer) octal(b []byte, x int64) {
 func (aw *Writer) string(b []byte, str string) {
 	s := str
 	for len(s) < len(b) {
-		s = s + " "
+		s += " "
 	}
 	copy(b, []byte(s))
 }
@@ -92,7 +94,7 @@ func (aw *Writer) Write(b []byte) (n int, err error) {
 
 	if len(b)%2 == 1 { // data size must be aligned to an even byte
 		n2, _ := aw.w.Write([]byte{'\n'})
-		return n+n2, err
+		return n + n2, err
 	}
 
 	return
@@ -106,7 +108,7 @@ func (aw *Writer) WriteGlobalHeader() error {
 // Writes the header to the underlying writer and prepares
 // to receive the file payload
 func (aw *Writer) WriteHeader(hdr *Header) error {
-	aw.nb = int64(hdr.Size)
+	aw.nb = hdr.Size
 	header := make([]byte, HEADER_BYTE_SIZE)
 	s := slicer(header)
 
